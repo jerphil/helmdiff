@@ -79,18 +79,20 @@ nfpms:
       - src: ./LICENSE
         dst: /usr/share/doc/helmdiff/LICENSE
 
-brews:
+homebrew_casks:
   - name: helmdiff
     homepage: "https://github.com/jerphil/helmdiff"
     description: "Diff two Helm chart versions before touching your cluster"
-    license: "MIT"
+    binaries:
+      - helmdiff
+    hooks:
+      post:
+        install_steps: |
+          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/helmdiff"]
     repository:
       owner: jerphil
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    directory: Formula
-    test: |
-      system "#{bin}/helmdiff", "--version"
 
 release:
   github:

@@ -32,7 +32,7 @@ helmdiff ingress-nginx 4.9.0 4.11.0
 **Homebrew**
 ```bash
 brew tap jerphil/tap
-brew install helmdiff
+brew install --cask helmdiff
 ```
 
 **Go install**
