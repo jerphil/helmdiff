@@ -18,12 +18,12 @@ go run . ingress-nginx 4.9.0 4.11.0 -o json
 # Vet
 go vet ./...
 
-# Test (no tests yet — add them under internal/*/..._test.go)
+# Test
 go test ./...
 go test ./internal/diff/... -run TestDiffValues -v
 ```
 
-`helm` CLI must be installed and on PATH — the tool shells out to `helm pull`.
+No `helm` CLI required — chart pulling uses the Helm v4 Go library (`helm.sh/helm/v4/pkg/action`) directly.
 
 ## Architecture
 
@@ -31,7 +31,7 @@ The pipeline is linear: **fetch → load → diff → classify → render (→ A
 
 ```
 cmd/root.go          CLI entry, wires all stages together
-internal/fetcher/    Shells out to `helm pull`; resolver.go maps well-known chart
+internal/fetcher/    Pulls charts via the Helm v4 Go library; resolver.go maps well-known chart
                      names to repo URLs and falls back to Artifact Hub API
 internal/chart/      Reads an unpacked chart directory into a Chart struct
                      (Chart.yaml, values.yaml, templates/*, crds/*)
@@ -50,7 +50,7 @@ internal/ai/ai.go    Single file. Uses github.com/sashabaranov/go-openai with a
 
 **Risk classification is a priority-ordered rule table** in `internal/diff/classifier.go`. Rules are evaluated in order; first match wins. Add new rules by prepending/inserting into the `rules` slice — order is load-bearing. Risk levels: `RiskLow < RiskMedium < RiskHigh < RiskCritical`.
 
-**Chart fetching has no side effects** on the user's Helm config. `helm pull --repo <url>` is used inline rather than `helm repo add`, so no repos are registered. OCI charts (`oci://` prefix) skip the `--repo` flag entirely.
+**Chart fetching has no side effects** on the user's Helm config. The pull uses the Helm v4 library (`action.NewPull`) with `--repo`-style inline repo URLs rather than `helm repo add`, so no repos are registered. OCI charts (`oci://` prefix) skip the `--repo` flag entirely.
 
 **Values diffing is recursive and index-based for slices.** `internal/diff/values.go` walks both YAML maps simultaneously. Slices are diffed by index (not by key), which is intentional but means reordered slice elements appear as changes.
 
@@ -78,3 +78,4 @@ Implement `renderer.Renderer` (one method: `Render(*diff.DiffReport) error`) and
 | `github.com/fatih/color` | Colored terminal output |
 | `github.com/pmezard/go-difflib` | Unified diff fallback for templates |
 | `github.com/sashabaranov/go-openai` | AI streaming via any OpenAI-compatible endpoint |
+| `helm.sh/helm/v4` | Chart pulling (HTTP repos + OCI) via the Helm Go library |
