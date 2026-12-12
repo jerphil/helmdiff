@@ -5,9 +5,9 @@ import (
 	"os"
 	"path/filepath"
 
-	"helm.sh/helm/v3/pkg/action"
-	"helm.sh/helm/v3/pkg/cli"
-	"helm.sh/helm/v3/pkg/registry"
+	"helm.sh/helm/v4/pkg/action"
+	"helm.sh/helm/v4/pkg/cli"
+	"helm.sh/helm/v4/pkg/registry"
 )
 
 type helmFetcher struct {
@@ -31,7 +31,7 @@ func (h *helmFetcher) Pull(chart, version string) (string, func(), error) {
 	cfg := new(action.Configuration)
 	cfg.RegistryClient = rc
 
-	pullClient := action.NewPullWithOpts(action.WithConfig(cfg))
+	pullClient := action.NewPull(action.WithConfig(cfg))
 	pullClient.Settings = cli.New()
 	pullClient.Version = version
 	pullClient.Untar = true
